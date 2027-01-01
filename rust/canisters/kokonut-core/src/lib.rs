@@ -615,6 +615,14 @@ pub struct AttestationSignerView {
     pub updated_at_ns: u64,
 }
 
+#[derive(CandidType, Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+pub struct AttestationAttesterStatus {
+    pub chain_id: u64,
+    pub resolver_address: String,
+    pub signer_address: String,
+    pub allowed: bool,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 struct AttestationSignerState {
     chain_id: u64,
@@ -9471,6 +9479,91 @@ fn verify_resolver_owner(data: &[u8], config: &AttestationChainConfig) -> ApiRes
     Ok(())
 }
 
+fn allowed_attester_calldata(attester: &EvmAddress) -> String {
+    let mut argument = [0_u8; 32];
+    argument[12..].copy_from_slice(&attester.as_bytes());
+    contract_calldata("allowedAttesters(address)", &[argument])
+}
+
+fn decode_abi_bool(data: &[u8]) -> ApiResult<bool> {
+    if data.len() != 32 || data[..31].iter().any(|byte| *byte != 0) || data[31] > 1 {
+        return Err(CoreError::InvalidInput(
+            "resolver allowedAttesters response was not a boolean".to_owned(),
+        ));
+    }
+    Ok(data[31] == 1)
+}
+
+fn load_matching_attestation_signer(
+    config: &AttestationChainConfig,
+) -> ApiResult<AttestationSignerState> {
+    let state = load_attestation_signer_state()?.ok_or_else(|| {
+        CoreError::InvalidInput("attestation signer has not been derived".to_owned())
+    })?;
+    if state.chain_id != config.chain_id
+        || state.key_name != config.key_name
+        || state.derivation_path != attestation_derivation_path(config.chain_id)
+    {
+        return Err(CoreError::InvalidInput(
+            "cached attestation signer does not match the verified chain configuration".to_owned(),
+        ));
+    }
+    Ok(state)
+}
+
+async fn verify_attestation_attester_status(
+    config: &AttestationChainConfig,
+) -> ApiResult<AttestationAttesterStatus> {
+    let state = load_matching_attestation_signer(config)?;
+    let signer = EvmAddress::from_hex(&state.address).map_err(attestation_error)?;
+    let resolver_code = read_contract_code(config, &config.resolver_address).await?;
+    if sha256_hex(&resolver_code) != config.resolver_code_hash {
+        return Err(CoreError::InvalidInput(
+            "resolver code hash did not match the configured hash".to_owned(),
+        ));
+    }
+    let owner_result = call_evm_rpc_json(
+        config,
+        contract_call_request(&config.resolver_address, &owner_calldata()),
+    )
+    .await?;
+    let owner_data = decode_hex_bytes(&owner_result).map_err(attestation_error)?;
+    verify_resolver_owner(&owner_data, config)?;
+    let allowed_result = call_evm_rpc_json(
+        config,
+        contract_call_request(
+            &config.resolver_address,
+            &allowed_attester_calldata(&signer),
+        ),
+    )
+    .await?;
+    let allowed_data = decode_hex_bytes(&allowed_result).map_err(attestation_error)?;
+    Ok(AttestationAttesterStatus {
+        chain_id: config.chain_id,
+        resolver_address: config.resolver_address.clone(),
+        signer_address: state.address,
+        allowed: decode_abi_bool(&allowed_data)?,
+    })
+}
+
+async fn require_allowed_attestation_signer(
+    config: &AttestationChainConfig,
+    signer_address: &str,
+) -> ApiResult<AttestationAttesterStatus> {
+    let status = verify_attestation_attester_status(config).await?;
+    if !hex_eq(&status.signer_address, signer_address) {
+        return Err(CoreError::InvalidInput(
+            "cached attestation signer does not match the signing transaction".to_owned(),
+        ));
+    }
+    if !status.allowed {
+        return Err(CoreError::InvalidInput(
+            "attestation signer is not an allowed resolver attester".to_owned(),
+        ));
+    }
+    Ok(status)
+}
+
 fn validate_metric_period(
     period_start_ns: Option<u64>,
     period_end_ns: Option<u64>,
@@ -10376,6 +10469,25 @@ async fn verify_attestation_chain() -> ApiResult<AttestationChainConfig> {
     Ok(config)
 }
 
+/// Controller-only read-only status of the cached threshold-ECDSA signer's
+/// resolver authorization. It performs bounded EVM RPC reads for the resolver
+/// code hash, resolver owner and `allowedAttesters(signer)`, and performs no
+/// transaction, signing or persistent state mutation.
+#[update]
+async fn verify_attestation_attester() -> ApiResult<AttestationAttesterStatus> {
+    let caller = authenticated_caller()?;
+    if !ic_cdk::api::is_controller(&caller) {
+        return Err(CoreError::NotFound);
+    }
+    let config = load_attestation_chain_config()?;
+    if !config.verified {
+        return Err(CoreError::InvalidInput(
+            "attestation chain is not verified".to_owned(),
+        ));
+    }
+    verify_attestation_attester_status(&config).await
+}
+
 /// Return the canister's threshold-ECDSA attestation signer, deriving and
 /// caching it on first use. The derivation path is fixed by the canister and
 /// the configured chain; callers cannot choose a key name or path.
@@ -10450,17 +10562,9 @@ async fn sign_attestation_intent(
     if !ic_cdk::api::is_controller(&caller) {
         return Err(CoreError::NotFound);
     }
-    if let Some(existing) =
-        load_signed_attestation_transaction(&request.organization_id, &request.intent_id)?
-    {
-        return Ok(existing);
-    }
+    let existing =
+        load_signed_attestation_transaction(&request.organization_id, &request.intent_id)?;
     let intent = load_attestation_intent(&request.organization_id, &request.intent_id)?;
-    if intent.status != AttestationIntentStatus::Approved {
-        return Err(CoreError::InvalidInput(
-            "attestation intent is not awaiting signature".to_owned(),
-        ));
-    }
     let config = load_attestation_chain_config()?;
     if !config.verified {
         return Err(CoreError::InvalidInput(
@@ -10474,6 +10578,30 @@ async fn sign_attestation_intent(
     {
         return Err(CoreError::InvalidInput(
             "attestation intent does not match the verified chain configuration".to_owned(),
+        ));
+    }
+    if let Some(existing) = existing {
+        // Replaying an existing signature never derives or replaces the cached
+        // signer; a missing or mismatched cached signer fails closed.
+        let signer = load_matching_attestation_signer(&config)?;
+        if let Some(pending) = signer.pending_intent_id.as_deref() {
+            if pending != intent.id {
+                return Err(CoreError::InvalidInput(
+                    "another attestation transaction is awaiting submission".to_owned(),
+                ));
+            }
+        }
+        if !hex_eq(&existing.signer_address, &signer.address) {
+            return Err(CoreError::InvalidInput(
+                "signed transaction signer does not match the cached attestation signer".to_owned(),
+            ));
+        }
+        require_allowed_attestation_signer(&config, &existing.signer_address).await?;
+        return Ok(existing);
+    }
+    if intent.status != AttestationIntentStatus::Approved {
+        return Err(CoreError::InvalidInput(
+            "attestation intent is not awaiting signature".to_owned(),
         ));
     }
     let signer = get_attestation_signer().await?;
@@ -10499,6 +10627,7 @@ async fn sign_attestation_intent(
         Vec::new(),
     )
     .map_err(attestation_error)?;
+    require_allowed_attestation_signer(&config, &signer.address).await?;
     let nonce_result =
         call_evm_rpc_json(&config, transaction_count_request(&signer.address)).await?;
     let nonce = parse_nonce(&nonce_result)?;
@@ -10662,6 +10791,7 @@ async fn submit_attestation_intent(
     ) {
         return Ok(submission);
     }
+    require_allowed_attestation_signer(&config, &signed.signer_address).await?;
 
     let raw_transaction = format!("0x{}", encode_hex_bytes(&signed.raw_transaction));
     let result = call_evm_rpc_json(&config, send_raw_transaction_request(&raw_transaction)).await;

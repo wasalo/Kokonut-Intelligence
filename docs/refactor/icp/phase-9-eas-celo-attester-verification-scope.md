@@ -1,10 +1,10 @@
 # Celo mainnet attestation attester-verification scope proposal (owner confirmation required)
 
-**Status:** docs-only scope proposal prepared 29 Dec 2026 for owner
-confirmation. **Not implemented, not approved, and not a live-action
-authorization.** No source, Candid, bindings, stable ID, deployment, chain
-configuration, resolver change, schema registration or live attestation is
-changed by this document. The confirmed
+**Status:** owner-selected **Option B2** recorded 31 Dec 2026; focused
+implementation prepared in this PR (see §3). **No live-action authorization is
+implied.** No deployment, chain configuration, resolver change, schema
+registration, key/cycle custody or live attestation is authorized by this
+record. The confirmed
 [Celo mainnet production scope](phase-9-eas-celo-production-scope.md) and the
 owner-gated [production activation plan](phase-9-eas-celo-production-activation-plan.md)
 remain the controlling records.
@@ -104,49 +104,83 @@ or be omitted in favor of a fresh check at each call.
   detailed owner-approved contract and security review. Not recommended for
   initial production activation without reviewer agreement.
 
-## 3. Suggested owner decision (pending)
+## 3. Owner decision recorded and implementation contract
 
-Owner confirms one option in an owner-authored record/PR:
+Owner selected **Option B2** on 31 Dec 2026 (owner response to the scoped
+B2 proposal): implement B1 plus fresh `allowedAttesters(signer)` gates on
+**both** `sign_attestation_intent` and `submit_attestation_intent` for the
+canister signing/submission path. Raw-transaction access through
+`get_my_attestation_signature` remains unchanged.
 
 - [ ] **Option A:** no source change; external read-only verification only
-      (activation plan stays as written).
+      (not selected).
 - [ ] **Option B1:** implement only the controller-only read-only status method
-      in a later owner-approved PR (recommended if automated verification is
-      desired); exact method name, result type and whether any cached state is
-      stored remain for that PR's scope confirmation.
-- [ ] **Option B2:** implement B1 plus gates on **both**
+      (subsumed by selected Option B2).
+- [x] **Option B2:** implement B1 plus gates on **both**
       `sign_attestation_intent` and `submit_attestation_intent` for the canister
       submission path; raw-transaction access through
-      `get_my_attestation_signature` remains unchanged unless separately scoped
-      (requires additional owner-approved contract, failure/retry/invalidation
-      invariants and review; a partial gate on only one call is not B2).
-- [ ] Defer this decision until independent security/cryptographic review
-      feedback and production key/controller/recovery decisions are recorded.
+      `get_my_attestation_signature` remains unchanged (selected 31 Dec 2026).
+- [ ] Defer this decision (not selected).
 
-No checkbox is pre-checked. If Option B1/B2 is selected, the implementation
-will be a separate focused PR with:
-- owner-confirmed method/record contract and Candid diff;
-- for B2, explicit documentation/tests that gates cover the canister
-  sign/submit calls while raw-transaction disclosures through
-  `get_my_attestation_signature` remain unchanged unless the owner separately
-  scopes an access change;
-- controller-only/verified-config/signer-state guards and wrong-owner/code/
-  resolver/RPC/ABI failure tests using the existing deterministic EVM RPC mock
-  pattern and PocketIC upgrade/state checks where applicable;
-- no live chain write, no resolver/Safe change, no schema registration, no
-  secret/private-key handling and no new stable ID unless confirmed;
-- measured core artifact size within the current owner-approved 8192 KiB
-  budget (current reviewed-head core **5,270,612 bytes / 5147.1 KiB** at #517
-  reviewed head `6149f152`, run `52468058346`; no budget increase requested);
-- exact-head CI/Security/ICP evidence and ledger refresh.
+### Implemented B2 contract
+
+- **Status method:** controller-only `verify_attestation_attester()` update
+  returns `AttestationAttesterStatus { chain_id : nat64; resolver_address :
+  text; signer_address : text; allowed : bool }`. It requires a stored
+  `verified=true` chain config and a cached signer whose chain/key/fixed
+  derivation path match the config; it never derives a signer and never
+  accepts a caller-supplied signer address. It performs bounded read-only EVM
+  RPC checks through the configured public-HTTPS RPC path for the resolver
+  code SHA-256 hash, resolver owner, and `allowedAttesters(signer)` boolean;
+  wrong code hash/owner, malformed/non-boolean ABI, missing/mismatched signer
+  or RPC/provider failures return typed errors. It performs no transaction,
+  signing, persistence/state mutation or resolver mutation; no new stable ID or
+  cache field is added. The method is an update only because the bounded EVM
+  RPC read is asynchronous.
+- **Signing gate:** `sign_attestation_intent` performs a fresh
+  `verify_attestation_attester_status` check before reading the nonce/signing
+  or returning an already-signed transaction; missing/unauthorized signer or
+  mismatched cached signer/transaction returns an error and does not expose raw
+  transaction bytes. Fresh signing still derives the threshold-ECDSA signer on
+  first use through `get_attestation_signer`; replay of an existing signed
+  transaction uses only the cached signer matching the verified chain and never
+  derives or replaces it. Gas/fee bounds validation still happens before the
+  attester RPC check.
+- **Submission gate:** `submit_attestation_intent` performs a fresh check
+  immediately before `eth_sendRawTransaction` for non-terminal submissions;
+  terminal `Confirmed`/`Failed`/`Reorged` records still return without
+  re-broadcast. No caching/freshness exception is used.
+- **Unchanged raw-tx disclosure boundary:** callers with `ReadRegistry` can
+  still read an already-signed transaction through
+  `get_my_attestation_signature` and broadcast it outside the canister; the
+  resolver still rejects unauthorized attestations on-chain, which may incur
+  gas. A stronger guarantee requires a separate owner-approved access/disclosure
+  scope decision.
+- **Guard/tests:** controller-only/verified-config/cached-signer guards,
+  wrong-owner/wrong-code/RPC/malformed-ABI failure tests, allowed-false status,
+  sign refusal/no raw bytes, sign replay refusal, cached-signer mismatch replay
+  refusal without derivation or replacement, submit fresh-check refusal before
+  broadcast, no persistence on refusal, raw-tx read unchanged, and upgrade
+  persistence tests use the existing deterministic EVM RPC mock and PocketIC
+  patterns.
+- **Candid/bindings and budget:** Candid adds one result type and one service
+  method (core **264 → 265** methods); generated TS bindings are refreshed.
+  Local manifest-equivalent core artifact is **5,280,974 bytes / 5157.2 KiB**
+  (**3034.8 KiB headroom** under the owner-approved 8192 KiB budget; no budget
+  increase requested). Exact-head CI/Security/ICP run IDs are recorded in the
+  ledger refresh after merge.
+- **No live action:** no live chain write, resolver/Safe change, schema
+  registration, deployment, signing/submission of a production attestation,
+  secret/private-key handling or owner acceptance is claimed.
 
 ## 4. Non-claims and references
 
-This is a scope proposal only. It does not authorize or claim schema
-registration, resolver `addAttester`/`removeAttester`, chain configuration,
-deployment, production key/cycles/controller custody, live attestation
-submission, independent review completion, production acceptance or domain
-retirement. All owner inputs and gates remain open.
+This record includes a focused owner-selected source implementation only. It
+does not authorize or claim schema registration, resolver
+`addAttester`/`removeAttester`, chain configuration, deployment, production
+key/cycles/controller custody, live attestation submission, independent review
+completion, production acceptance or domain retirement. All live owner inputs
+and gates remain open.
 
 Related records: [Celo mainnet production scope](phase-9-eas-celo-production-scope.md),
 [Celo mainnet production activation plan](phase-9-eas-celo-production-activation-plan.md),

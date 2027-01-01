@@ -30,11 +30,11 @@ use kokonut_core::observation::{
 use kokonut_core::recovery::RecoveryPolicy;
 use kokonut_core::registry::{Farm, FarmInput, Location, LocationInput};
 use kokonut_core::{
-    AttestationChainConfig, AttestationChainConfigInput, AttestationIntentStatus,
-    AttestationSignerView, AttestationSigningRequest, AttestationSubmission,
-    AttestationSubmissionStatus, CoreError, FarmPage, FarmSetupInput, FormulaId,
-    GovernedLeadTimeInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage, LossRateInput,
-    Membership, MembershipPage, MembershipRole, MetricAttestationIntent,
+    AttestationAttesterStatus, AttestationChainConfig, AttestationChainConfigInput,
+    AttestationIntentStatus, AttestationSignerView, AttestationSigningRequest,
+    AttestationSubmission, AttestationSubmissionStatus, CoreError, FarmPage, FarmSetupInput,
+    FormulaId, GovernedLeadTimeInput, LocationFarmSetup, LocationFarmSetupInput, LocationPage,
+    LossRateInput, Membership, MembershipPage, MembershipRole, MetricAttestationIntent,
     MetricAttestationIntentPage, MetricAttestationRequest, MetricComputationRequest,
     MetricDefinition, MetricInput, MetricInputPayload, MetricUnit, MetricValue, MetricValuePage,
     MetricValueStatus, Organization, OrganizationPage, Profile, PublicMetricValue, ReworkRateInput,
@@ -4116,6 +4116,38 @@ fn successful_chain_replies() -> Vec<MultiRpcResult<String>> {
     ]
 }
 
+fn verify_attestation_attester(
+    pic: &PocketIc,
+    canister: Principal,
+    caller: Principal,
+) -> ApiResult<AttestationAttesterStatus> {
+    update::<ApiResult<AttestationAttesterStatus>>(
+        pic,
+        canister,
+        caller,
+        "verify_attestation_attester",
+        unit_args(),
+    )
+}
+
+fn allowed_attester_result(allowed: bool) -> String {
+    let mut word = [0_u8; 32];
+    word[31] = u8::from(allowed);
+    json_rpc_result(format!("0x{}", encode_hex_bytes(&word)))
+}
+
+fn attester_check_replies_with_allowed(allowed: bool) -> Vec<MultiRpcResult<String>> {
+    vec![
+        MultiRpcResult::Consistent(Ok(code_result("6000"))),
+        MultiRpcResult::Consistent(Ok(address_result(EvmAddress([0x55_u8; 20])))),
+        MultiRpcResult::Consistent(Ok(allowed_attester_result(allowed))),
+    ]
+}
+
+fn attester_check_replies() -> Vec<MultiRpcResult<String>> {
+    attester_check_replies_with_allowed(true)
+}
+
 fn get_attestation_signer(
     pic: &PocketIc,
     canister: Principal,
@@ -4157,6 +4189,13 @@ fn verified_attestation_fixture() -> VerifiedAttestationFixture {
 fn verified_attestation_fixture_with_replies(
     extra_replies: Vec<MultiRpcResult<String>>,
 ) -> VerifiedAttestationFixture {
+    verified_attestation_fixture_with_attester_replies(attester_check_replies(), extra_replies)
+}
+
+fn verified_attestation_fixture_with_attester_replies(
+    attester_replies: Vec<MultiRpcResult<String>>,
+    extra_replies: Vec<MultiRpcResult<String>>,
+) -> VerifiedAttestationFixture {
     let pic = new_pocket_ic_with_vetkd();
     let canister = install_core(&pic, core_wasm());
     let controller = set_test_controller(&pic, canister, b"attestation-sign-controller");
@@ -4176,6 +4215,7 @@ fn verified_attestation_fixture_with_replies(
         "attestation-sign-member-0001",
     );
     let mut replies = successful_chain_replies();
+    replies.extend(attester_replies);
     replies.push(MultiRpcResult::Consistent(Ok(json_rpc_result(
         "0x0".to_owned(),
     ))));
@@ -6849,8 +6889,308 @@ fn attestation_signer_address_is_threshold_derived_and_survives_upgrade() {
 }
 
 #[test]
+fn attestation_attester_status_is_controller_only_and_requires_cached_signer() {
+    let pic = new_pocket_ic_with_vetkd();
+    let canister = install_core(&pic, core_wasm());
+    let controller = set_test_controller(&pic, canister, b"attestation-attester-controller");
+    let alice = user(b"attestation-attester-alice");
+    create_profile(&pic, canister, alice);
+
+    assert_refused(
+        verify_attestation_attester(&pic, canister, controller),
+        CoreError::NotFound,
+        "no chain config exists yet",
+    );
+    let mut replies = successful_chain_replies();
+    replies.extend(attester_check_replies());
+    let rpc = install_mock_evm_rpc(&pic, replies);
+    configure_attestation_chain(&pic, canister, controller, attestation_chain_input(rpc))
+        .expect("configure the chain");
+    assert_refused(
+        verify_attestation_attester(&pic, canister, controller),
+        CoreError::InvalidInput("attestation chain is not verified".to_owned()),
+        "status requires a verified chain",
+    );
+    verify_attestation_chain(&pic, canister, controller).expect("verify the chain");
+    assert_refused(
+        verify_attestation_attester(&pic, canister, controller),
+        CoreError::InvalidInput("attestation signer has not been derived".to_owned()),
+        "status requires a cached signer and never derives one",
+    );
+    let signer =
+        get_attestation_signer(&pic, canister, controller).expect("derive the threshold signer");
+    let status = verify_attestation_attester(&pic, canister, controller)
+        .expect("the controller reads the attester status");
+    assert_eq!(
+        status,
+        AttestationAttesterStatus {
+            chain_id: 42_220,
+            resolver_address: format!("0x{}", "33".repeat(20)),
+            signer_address: signer.address,
+            allowed: true,
+        }
+    );
+    assert_refused(
+        verify_attestation_attester(&pic, canister, alice),
+        CoreError::NotFound,
+        "a non-controller cannot read attester status",
+    );
+
+    let denied = verified_attestation_fixture_with_attester_replies(
+        attester_check_replies_with_allowed(false),
+        vec![],
+    );
+    assert_eq!(
+        verify_attestation_attester(&denied.pic, denied.canister, denied.controller)
+            .expect("an unauthorized signer is reported as allowed=false"),
+        AttestationAttesterStatus {
+            chain_id: 42_220,
+            resolver_address: format!("0x{}", "33".repeat(20)),
+            signer_address: denied.signer.address.clone(),
+            allowed: false,
+        }
+    );
+}
+
+#[test]
+fn attestation_attester_status_fails_closed_on_rpc_state_and_abi_mismatches() {
+    let owner = EvmAddress([0x55_u8; 20]);
+    let code = MultiRpcResult::Consistent(Ok(code_result("6000")));
+    let wrong_code = MultiRpcResult::Consistent(Ok(code_result("6001")));
+    let owner_result = MultiRpcResult::Consistent(Ok(address_result(owner)));
+    let wrong_owner = MultiRpcResult::Consistent(Ok(address_result(EvmAddress([0x66_u8; 20]))));
+    let allowed_true = MultiRpcResult::Consistent(Ok(allowed_attester_result(true)));
+    let malformed_bool =
+        MultiRpcResult::Consistent(Ok(json_rpc_result(format!("0x{}02", "00".repeat(31)))));
+    let short_bool =
+        MultiRpcResult::Consistent(Ok(json_rpc_result(format!("0x{}", "01".repeat(31)))));
+
+    let cases: Vec<(Vec<MultiRpcResult<String>>, CoreError, &str)> = vec![
+        (
+            vec![wrong_code, owner_result.clone(), allowed_true.clone()],
+            CoreError::InvalidInput(
+                "resolver code hash did not match the configured hash".to_owned(),
+            ),
+            "resolver code mismatch fails closed",
+        ),
+        (
+            vec![code.clone(), wrong_owner, allowed_true.clone()],
+            CoreError::InvalidInput("resolver owner did not match the configured owner".to_owned()),
+            "resolver owner mismatch fails closed",
+        ),
+        (
+            vec![code.clone(), owner_result.clone(), malformed_bool],
+            CoreError::InvalidInput(
+                "resolver allowedAttesters response was not a boolean".to_owned(),
+            ),
+            "malformed bool fails closed",
+        ),
+        (
+            vec![code.clone(), owner_result.clone(), short_bool],
+            CoreError::InvalidInput(
+                "resolver allowedAttesters response was not a boolean".to_owned(),
+            ),
+            "short bool response fails closed",
+        ),
+        (
+            vec![MultiRpcResult::Inconsistent(vec![])],
+            CoreError::InvalidInput("EVM RPC providers returned inconsistent results".to_owned()),
+            "inconsistent provider response fails closed",
+        ),
+        (
+            vec![MultiRpcResult::Consistent(Err(RpcError::ValidationError(
+                ValidationError::Custom("provider unavailable".to_owned()),
+            )))],
+            CoreError::InvalidInput("EVM RPC returned a provider error".to_owned()),
+            "provider error fails closed",
+        ),
+    ];
+    for (replies, expected, message) in cases {
+        let fixture = verified_attestation_fixture_with_attester_replies(replies, vec![]);
+        assert_refused(
+            verify_attestation_attester(&fixture.pic, fixture.canister, fixture.controller),
+            expected,
+            message,
+        );
+    }
+}
+
+#[test]
+fn attestation_signing_and_submission_gate_on_fresh_attester_checks() {
+    let denied = verified_attestation_fixture_with_attester_replies(
+        attester_check_replies_with_allowed(false),
+        vec![],
+    );
+    let request = signing_request(&denied.organization.id, &denied.intent.id);
+    assert_refused(
+        sign_attestation(&denied.pic, denied.canister, denied.controller, request),
+        CoreError::InvalidInput(
+            "attestation signer is not an allowed resolver attester".to_owned(),
+        ),
+        "unauthorized signer cannot obtain a signed transaction",
+    );
+    assert_refused(
+        get_attestation_signature(
+            &denied.pic,
+            denied.canister,
+            denied.owner,
+            &denied.organization.id,
+            &denied.intent.id,
+        ),
+        CoreError::NotFound,
+        "no signature was persisted",
+    );
+    assert_eq!(
+        get_attestation_intent(
+            &denied.pic,
+            denied.canister,
+            denied.owner,
+            &denied.organization.id,
+            &denied.intent.id,
+        )
+        .expect("intent remains readable")
+        .status,
+        AttestationIntentStatus::Approved
+    );
+    assert_eq!(
+        get_attestation_signer(&denied.pic, denied.canister, denied.controller)
+            .expect("signer remains readable")
+            .pending_intent_id,
+        None
+    );
+
+    // A signed transaction exists from before revocation. Sign replay refuses
+    // raw bytes after the attester check fails, but the separate raw-tx read
+    // path (`get_my_attestation_signature`) remains unchanged per B2 scope.
+    let replay =
+        verified_attestation_fixture_with_replies(attester_check_replies_with_allowed(false));
+    let signed = sign_fixture_intent(&replay);
+    assert_refused(
+        sign_attestation(
+            &replay.pic,
+            replay.canister,
+            replay.controller,
+            signing_request(&replay.organization.id, &replay.intent.id),
+        ),
+        CoreError::InvalidInput(
+            "attestation signer is not an allowed resolver attester".to_owned(),
+        ),
+        "exact sign replay is gated after revocation",
+    );
+    assert_eq!(
+        get_attestation_signature(
+            &replay.pic,
+            replay.canister,
+            replay.owner,
+            &replay.organization.id,
+            &replay.intent.id,
+        )
+        .expect("raw-tx read remains unchanged"),
+        signed
+    );
+
+    // Replaying after the verified chain configuration changed (cached signer
+    // mismatch) fails closed without deriving or replacing the cached signer.
+    let mismatch = verified_attestation_fixture();
+    let mismatch_signed = sign_fixture_intent(&mismatch);
+    let changed_rpc = install_mock_evm_rpc(&mismatch.pic, successful_chain_replies());
+    let mut changed = attestation_chain_input(changed_rpc);
+    changed.key_name = "dfx_test_key".to_owned();
+    configure_attestation_chain(
+        &mismatch.pic,
+        mismatch.canister,
+        mismatch.controller,
+        changed,
+    )
+    .expect("reconfigure the chain with a different key");
+    verify_attestation_chain(&mismatch.pic, mismatch.canister, mismatch.controller)
+        .expect("verify the reconfigured chain");
+    assert_refused(
+        sign_attestation(
+            &mismatch.pic,
+            mismatch.canister,
+            mismatch.controller,
+            signing_request(&mismatch.organization.id, &mismatch.intent.id),
+        ),
+        CoreError::InvalidInput(
+            "cached attestation signer does not match the verified chain configuration".to_owned(),
+        ),
+        "sign replay refuses a mismatched cached signer without deriving a replacement",
+    );
+    assert_eq!(
+        get_attestation_signature(
+            &mismatch.pic,
+            mismatch.canister,
+            mismatch.owner,
+            &mismatch.organization.id,
+            &mismatch.intent.id,
+        )
+        .expect("raw-tx read remains unchanged"),
+        mismatch_signed
+    );
+
+    // Submission re-checks fresh after signing and refuses before broadcast.
+    let submit = verified_attestation_fixture();
+    let signed = sign_fixture_intent(&submit);
+    reverify_chain_with_replies(&submit, attester_check_replies_with_allowed(false));
+    assert_refused(
+        submit_attestation(
+            &submit.pic,
+            submit.canister,
+            submit.controller,
+            &submit.organization.id,
+            &submit.intent.id,
+        ),
+        CoreError::InvalidInput(
+            "attestation signer is not an allowed resolver attester".to_owned(),
+        ),
+        "submission re-checks the attester before broadcast",
+    );
+    assert_refused(
+        get_attestation_submission(
+            &submit.pic,
+            submit.canister,
+            submit.owner,
+            &submit.organization.id,
+            &submit.intent.id,
+        ),
+        CoreError::NotFound,
+        "no submission was persisted",
+    );
+    assert_eq!(
+        get_attestation_intent(
+            &submit.pic,
+            submit.canister,
+            submit.owner,
+            &submit.organization.id,
+            &submit.intent.id,
+        )
+        .expect("intent remains readable")
+        .status,
+        AttestationIntentStatus::Signed
+    );
+    assert_eq!(
+        get_attestation_signer(&submit.pic, submit.canister, submit.controller)
+            .expect("signer remains readable")
+            .pending_intent_id,
+        Some(submit.intent.id.clone())
+    );
+    assert_eq!(
+        get_attestation_signature(
+            &submit.pic,
+            submit.canister,
+            submit.owner,
+            &submit.organization.id,
+            &submit.intent.id,
+        )
+        .expect("raw-tx read remains unchanged"),
+        signed
+    );
+}
+
+#[test]
 fn attestation_transaction_signing_is_exact_and_persists() {
-    let fixture = verified_attestation_fixture();
+    let fixture = verified_attestation_fixture_with_replies(attester_check_replies());
     let request = signing_request(&fixture.organization.id, &fixture.intent.id);
     assert_refused(
         sign_attestation(
@@ -7085,15 +7425,14 @@ fn attestation_submission_and_reconciliation_confirm_and_clear_pending() {
         &fixture.intent.schema_uid,
         &attestation_uid,
     );
-    reverify_chain_with_replies(
-        &fixture,
-        vec![
-            send_result(&signed.transaction_hash),
-            receipt_result(receipt.clone()),
-            block_number_result(16),
-            receipt_result(receipt),
-        ],
-    );
+    let mut submit_replies = attester_check_replies();
+    submit_replies.extend([
+        send_result(&signed.transaction_hash),
+        receipt_result(receipt.clone()),
+        block_number_result(16),
+        receipt_result(receipt),
+    ]);
+    reverify_chain_with_replies(&fixture, submit_replies);
 
     let submitted = submit_attestation(
         &fixture.pic,
@@ -7199,14 +7538,13 @@ fn attestation_reconciliation_marks_reorgs_and_reverted_receipts() {
         &fixture.intent.schema_uid,
         &attestation_uid,
     );
-    reverify_chain_with_replies(
-        &fixture,
-        vec![
-            send_result(&signed.transaction_hash),
-            receipt_result(receipt),
-            block_number_result(16),
-        ],
-    );
+    let mut submit_replies = attester_check_replies();
+    submit_replies.extend([
+        send_result(&signed.transaction_hash),
+        receipt_result(receipt),
+        block_number_result(16),
+    ]);
+    reverify_chain_with_replies(&fixture, submit_replies);
     submit_attestation(
         &fixture.pic,
         fixture.canister,
@@ -7270,13 +7608,12 @@ fn attestation_reconciliation_marks_reorgs_and_reverted_receipts() {
         &reverted.intent.schema_uid,
         &attestation_uid,
     );
-    reverify_chain_with_replies(
-        &reverted,
-        vec![
-            send_result(&signed.transaction_hash),
-            receipt_result(receipt),
-        ],
-    );
+    let mut submit_replies = attester_check_replies();
+    submit_replies.extend([
+        send_result(&signed.transaction_hash),
+        receipt_result(receipt),
+    ]);
+    reverify_chain_with_replies(&reverted, submit_replies);
     submit_attestation(
         &reverted.pic,
         reverted.canister,
@@ -7311,7 +7648,11 @@ fn attestation_submission_failure_is_not_confirmed_or_retried_with_a_new_nonce()
     let fixture = verified_attestation_fixture();
     sign_fixture_intent(&fixture);
     let mismatched_send = send_result(&format!("0x{}", "de".repeat(32)));
-    reverify_chain_with_replies(&fixture, vec![mismatched_send.clone(), mismatched_send]);
+    let mut submit_replies = attester_check_replies();
+    submit_replies.push(mismatched_send.clone());
+    submit_replies.extend(attester_check_replies());
+    submit_replies.push(mismatched_send);
+    reverify_chain_with_replies(&fixture, submit_replies);
     let submission = submit_attestation(
         &fixture.pic,
         fixture.canister,
@@ -8211,7 +8552,9 @@ fn attestation_budget_probe() {
     .len();
     let send_candid_bytes = encode_args((&send_reply,)).unwrap().len();
     let receipt_candid_bytes = encode_args((&receipt_reply,)).unwrap().len();
-    reverify_chain_with_replies(&fixture, vec![send_reply, receipt_reply, block_reply]);
+    let mut submit_replies = attester_check_replies();
+    submit_replies.extend([send_reply, receipt_reply, block_reply]);
+    reverify_chain_with_replies(&fixture, submit_replies);
 
     let before = fixture.pic.cycle_balance(fixture.canister);
     let submitted = submit_attestation(
