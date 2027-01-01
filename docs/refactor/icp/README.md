@@ -503,15 +503,15 @@ methods and its `manifest-build` job built the core module `d628e547…wasm` at
 **5,279,775 bytes**; the local manifest-equivalent measurement is **5,280,974
 bytes / 5157.2 KiB** (**3034.8 KiB headroom** under the owner-approved 8192
 KiB budget; 265 core / 26 Forms / 15 provider / 28 analytics methods). The
-exact-commit ledger records reviewed-head CI/Security/ICP runs through #543 in
+exact-commit ledger records reviewed-head CI/Security/ICP runs through #545 in
 [cutover-and-ledger.md](cutover-and-ledger.md). The source tree last changed
 at the #539 merge `4b8f0edfb25476972806270ccdebe8ca0caa2f0a` (Option B2
 attester verification); prior source merge was #517
 `ffd417c557cfe144d19604b825d6a0a37243fe84`
 (Partner/Public summary visibility and owner-only summary retraction:
 [evidence](partner-public-summary-visibility-reporting.md)); `develop` is at
-`9d548c1c` after docs/ledger-only merges through #544 and the exact-commit
-ledger records reviewed heads through #543. Phase 9 preparation records are
+`2384bb34` after docs/ledger-only merges through #546 and the exact-commit
+ledger records reviewed heads through #545. Phase 9 preparation records are
 the [readiness inputs](phase-9-readiness-inputs.md),
 [owner decision forms](phase-9-owner-decision-forms.md),
 [synthetic import rehearsal](phase-9-synthetic-import-rehearsal.md),
