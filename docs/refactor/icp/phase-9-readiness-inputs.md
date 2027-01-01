@@ -49,21 +49,23 @@ recording only; all production gates remain open.
   [owner decision forms](phase-9-owner-decision-forms.md)).
 
 **Current baseline (updated 31 Dec 2026):** current source includes the
-owner-selected Option B2 attester-verification slice after docs/ledger merges
-through #538 (`6457ac8a`); the prior source merge was #517
-`ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
-visibility storage inputs and #517 Public summary enablement/owner-only
-retraction; see [exact-commit ledger](cutover-and-ledger.md)). Contract **265
-core methods**, **26 Forms methods**, **15 provider methods** and **28 analytics
-methods**; historical reviewed-head core manifest-equivalent artifact at #517
-reviewed head `6149f152` (ICP foundation run `52468058346`) is **5,270,612
-bytes / 5147.1 KiB** (264 core methods), and the current Option B2 local
-manifest-equivalent is **5,280,974 bytes / 5157.2 KiB** (**3034.8 KiB
-headroom** under the owner-approved 8192 KiB budget, raised from 5120 KiB on 28
-December 2026 per [wasm-opt-packaging.md](wasm-opt-packaging.md); exact-head CI
-run recorded in the subsequent ledger refresh); Forms manifest artifact is
-**906,437 bytes / 885.2 KiB**, provider **779,982 bytes / 761.7 KiB**, and
-analytics **1,145,815 bytes / 1119.0 KiB**. The owner-confirmed Partner/Public
+owner-selected Option B2 attester-verification slice merged through #539
+(`4b8f0edf`), with `develop` at docs/ledger #540 (`d0d30522`); the prior source
+merge was #517 `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public
+summary visibility storage inputs and #517 Public summary enablement/owner-only
+retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
+through #539). Contract **265 core methods**, **26 Forms methods**, **15
+provider methods** and **28 analytics methods**; historical reviewed-head core
+manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP foundation
+run `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (264 core methods), and
+the Option B2 local manifest-equivalent is **5,280,974 bytes / 5157.2 KiB**
+(**3034.8 KiB headroom** under the owner-approved 8192 KiB budget, raised from
+5120 KiB on 28 December 2026 per
+[wasm-opt-packaging.md](wasm-opt-packaging.md)); #539 reviewed head `ca2c4666`
+ICP foundation run `53048726884` passed the 265-method contract check and its
+`manifest-build` job built the core module `d628e547…wasm` at **5,279,775
+bytes**. Forms manifest artifact is **906,437 bytes / 885.2 KiB**, provider
+**779,982 bytes / 761.7 KiB**, and analytics **1,145,815 bytes / 1119.0 KiB**. The owner-confirmed Partner/Public
 summary visibility and owner-only retraction scope is implemented
 ([scope](reporting-scope-partner-public-visibility.md),
 [evidence](partner-public-summary-visibility-reporting.md)); retention/TTL/
@@ -279,9 +281,9 @@ reconciliation is
 [Celo mainnet attestation execution scope](phase-9-eas-celo-attestation-execution-scope.md)
 (owner approval required; not authorized or executed). The
 [Celo mainnet attester-verification scope](phase-9-eas-celo-attester-verification-scope.md)
-records owner-selected Option B2 (31 Dec 2026): focused source implementation
-adds controller-only `verify_attestation_attester` and fresh resolver
-attester checks on sign/submit while raw-tx disclosure via
+records owner-selected Option B2 (31 Dec 2026), implemented and merged in
+#539: controller-only `verify_attestation_attester` plus fresh resolver
+attester checks on sign/submit, while raw-tx disclosure via
 `get_my_attestation_signature` remains unchanged; no live action is authorized.
 
 Production inputs still PENDING or separately gated:

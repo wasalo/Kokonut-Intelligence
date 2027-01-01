@@ -11,19 +11,22 @@ claimed. Internal/agent tests and review are engineering evidence only.
 ## Exact review head and freeze
 
 - **Prepared base (recorded 29 Dec 2026 at #517; source has since advanced
-  with owner-selected Option B2 attester verification):** the hashes below are
-  the #517 merge `ffd417c557cfe144d19604b825d6a0a37243fe84` baseline from the
-  original package (initial #495 package 27 Dec 2026; prior refreshes followed
-  metrics #499, Harvest #504 and outbox/provider #511 work; #515/#517 changed
-  analytics source/Candid/bindings and analytics frontend UI). Docs-only
-  changes through #538 (`6457ac8aa68c6f537f68415c32338343ba6e535c`) leave those
-  listed hashes unchanged, but
-  the Option B2 implementation changes
+  with owner-selected Option B2 attester verification merged in #539):** the
+  hashes below are the #517 merge
+  `ffd417c557cfe144d19604b825d6a0a37243fe84` baseline from the original
+  package (initial #495 package 27 Dec 2026; prior refreshes followed metrics
+  #499, Harvest #504 and outbox/provider #511 work; #515/#517 changed analytics
+  source/Candid/bindings and analytics frontend UI). Docs-only changes through
+  #540 (`d0d305220415b32421998ffc8f5b7fc991b8ce15`) leave those listed hashes
+  unchanged, but the Option B2 implementation merged in #539
+  (`4b8f0edfb25476972806270ccdebe8ca0caa2f0a`) changes
   `rust/canisters/kokonut-core/src/lib.rs` and
   `rust/canisters/kokonut-core/tests/upgrade_persistence.rs`; those two table
-  hashes are updated to the current working tree, and all listed hashes must
-  be recomputed for the exact review head before a reviewer is named. Exact reviewer-frozen head/file hashes and any later changes must be
-  recorded by the owner when a reviewer is named; recompute at engagement.
+  hashes are updated to the current tree and verified against the current
+  source, and all listed hashes must be recomputed for the exact review head
+  before a reviewer is named. Exact reviewer-frozen head/file hashes and any
+  later changes must be recorded by the owner when a reviewer is named;
+  recompute at engagement.
 - Reviewers must be independent cryptographers/security reviewers with
   protocol-composition scope, not only primitive names. Reviewer name/date/
   exact head/findings/disposition/re-review evidence remain PENDING.
@@ -31,7 +34,7 @@ claimed. Internal/agent tests and review are engineering evidence only.
   production key/cycle use and confidential pilot payload ingestion remain
   prohibited.
 
-## File hashes (SHA-256, current Option B2 source tree after #538; unchanged files from #517 source tree)
+## File hashes (SHA-256, current Option B2 source tree at #539; unchanged files from #517 source tree)
 
 | File | SHA-256 |
 |---|---|

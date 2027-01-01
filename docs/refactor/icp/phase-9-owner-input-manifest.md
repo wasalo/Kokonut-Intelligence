@@ -14,12 +14,13 @@ or private source row belongs in this repository.
 
 ## 1. Current baseline
 
-- Current source includes owner-selected Option B2 attester verification after
-  docs/ledger merges through #538 (`6457ac8a`); prior source merge was PR #517
+- Current source includes owner-selected Option B2 attester verification merged
+  through #539 (`4b8f0edf`), with `develop` at docs/ledger #540 (`d0d30522`);
+  prior source merge was PR #517
   `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
   visibility storage inputs and #517 Public summary enablement/owner-only
   retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
-  through #537).
+  through #539).
 - Historical reviewed-head CI manifest at PR #517 reviewed head `6149f152`
   (ICP foundation run `52468058346`): core **5,270,612 bytes / 5147.1 KiB**
   (**3044.9 KiB headroom** under the owner-approved 8192 KiB budget, **264
@@ -27,8 +28,10 @@ or private source row belongs in this repository.
   **779,982 bytes / 761.7 KiB** (15 methods), analytics **1,145,815 bytes /
   1119.0 KiB** (28 methods). Current Option B2 source adds one core method
   (**265** total) with local manifest-equivalent core **5,280,974 bytes /
-  5157.2 KiB** (**3034.8 KiB headroom**; exact-head CI run recorded by the
-  subsequent ledger refresh).
+  5157.2 KiB** (**3034.8 KiB headroom**); #539 reviewed head `ca2c4666` ICP
+  foundation run `53048726884` passed the 265-method contract check and its
+  `manifest-build` job built the core module `d628e547…wasm` at **5,279,775
+  bytes**.
 - Synthetic rehearsal at the current head:
   [phase-9-synthetic-import-rehearsal.md](phase-9-synthetic-import-rehearsal.md)
   — ten synthetic Adelphi fixtures valid, `kokonut-import` kernel drill and
@@ -46,7 +49,7 @@ or private source row belongs in this repository.
 | Production key, cycles, recovery principal, controller custody, ownership transfer, offline passphrase policy | [owner decision forms](phase-9-owner-decision-forms.md) Form 2, [readiness inputs §2](phase-9-readiness-inputs.md) | All fields PENDING; production gates closed; pilot offline queue uses standard observation sync, encrypted-observation/vetKeys offline sync deferred |
 | Operational readiness: thresholds, alerting/escalation, on-call/incident, backup/restore, canary/rollback, reviewers | Form 1, [readiness inputs §3](phase-9-readiness-inputs.md), [production readiness evidence](production-readiness-evidence.md) | All fields PENDING; no threshold, SLA, RPO/RTO or canary fact invented |
 | OD-01 real-source import (all ten domains) | [owner decision forms](phase-9-owner-decision-forms.md) Form 3, per-domain manifest in §3 below, [synthetic rehearsal](phase-9-synthetic-import-rehearsal.md) | Synthetic/disposable only; all real-source fields PENDING; no real export, checksum/row-count claim, mapping, apply, rollback or private data |
-| EAS/Celo production scope | Form 4, [readiness inputs §5](phase-9-readiness-inputs.md), [production scope](phase-9-eas-celo-production-scope.md), [activation plan](phase-9-eas-celo-production-activation-plan.md), [schema registration scope](phase-9-eas-celo-schema-registration-scope.md), [deployment scope](phase-9-eas-celo-production-deployment-scope.md), [chain-config/signer scope](phase-9-eas-celo-chain-config-and-signer-scope.md), [resolver-attester scope](phase-9-eas-celo-resolver-attester-scope.md), [attestation-execution scope](phase-9-eas-celo-attestation-execution-scope.md), [attester-verification scope](phase-9-eas-celo-attester-verification-scope.md) | Celo mainnet (`42220`) production scope confirmed and verified read-only at block `86609622` with ICP-native threshold ECDSA selected; new `Kokonut Metric` schema not registered; owner-gated scope packets prepared for schema registration, production deployment/upgrade, chain configuration/signer derivation, resolver Safe attester authorization and first attestation execution; owner selected Option B2 attester verification (controller-only status plus fresh sign/submit gates; raw-tx read unchanged) with focused source implementation; schema registration, resolver signer authorization, RPC/provider/finality, production key/controller/cycles, independent review, deployment and live writes PENDING/gated; no live chain write authorized; qualitative input options and off-repo reference format are proposed for owner review only (not approved; no numeric default is proposed) |
+| EAS/Celo production scope | Form 4, [readiness inputs §5](phase-9-readiness-inputs.md), [production scope](phase-9-eas-celo-production-scope.md), [activation plan](phase-9-eas-celo-production-activation-plan.md), [schema registration scope](phase-9-eas-celo-schema-registration-scope.md), [deployment scope](phase-9-eas-celo-production-deployment-scope.md), [chain-config/signer scope](phase-9-eas-celo-chain-config-and-signer-scope.md), [resolver-attester scope](phase-9-eas-celo-resolver-attester-scope.md), [attestation-execution scope](phase-9-eas-celo-attestation-execution-scope.md), [attester-verification scope](phase-9-eas-celo-attester-verification-scope.md) | Celo mainnet (`42220`) production scope confirmed and verified read-only at block `86609622` with ICP-native threshold ECDSA selected; new `Kokonut Metric` schema not registered; owner-gated scope packets prepared for schema registration, production deployment/upgrade, chain configuration/signer derivation, resolver Safe attester authorization and first attestation execution; owner selected Option B2 attester verification (controller-only status plus fresh sign/submit gates; raw-tx read unchanged) implemented and merged in #539; schema registration, resolver signer authorization, RPC/provider/finality, production key/controller/cycles, independent review, deployment and live writes PENDING/gated; no live chain write authorized; qualitative input options and off-repo reference format are proposed for owner review only (not approved; no numeric default is proposed) |
 | OD-02 signed-in Orca browser acceptance | [owner decision packet](owner-decision-packet.md) OD-02, [browser acceptance runbook](browser-acceptance-runbook.md) | Open/deferred for all ten domains; owner-run signed-in pass or separate acceptance decision PENDING |
 | OD-04 retention/legal-hold/reporting parity and consumer cutover | [owner decision packet](owner-decision-packet.md) OD-04, [reporting/export disposition](reporting-export-retention-disposition.md), [Partner/Public visibility scope](reporting-scope-partner-public-visibility.md) | Six bounded metadata-only reporting slices implemented with owner-confirmed Partner/Public summary visibility and owner-only summary retraction; retention/TTL/legal-hold thresholds, partner reader identity/query and legacy parity/cutover PENDING |
 | Per-domain retirement decisions | [acceptance matrix](phase-9-adelphi-acceptance-matrix.md), ten [retirement evidence](retirement/README.md) documents | All ten `evidence-collection` / `owner decision: pending`; `proceed` / `repeat-evidence` / `defer` / `stop` owner-only |

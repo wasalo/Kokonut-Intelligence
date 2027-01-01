@@ -12,19 +12,22 @@ is claimed.
 ## Current implementation baseline (documentation reference)
 
 - Current source includes the owner-selected Option B2 attester-verification
-  slice after docs/ledger-only merges through #538 (`6457ac8a`); prior source
-  merge was PR #517 `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515
-  Partner/Public summary visibility storage inputs and #517 Public summary
-  enablement/owner-only retraction; see
-  [exact-commit ledger](cutover-and-ledger.md)).
+  slice merged through #539 (`4b8f0edf`), with `develop` at docs/ledger #540
+  (`d0d30522`); prior source merge was PR #517
+  `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
+  visibility storage inputs and #517 Public summary enablement/owner-only
+  retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
+  through #539).
 - Core contract: **265 core service methods**; historical reviewed-head core
   manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP
   foundation run `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (264
   methods), and current Option B2 local manifest-equivalent is **5,280,974
   bytes / 5157.2 KiB** (**3034.8 KiB headroom** under the owner-approved 8192
   KiB repository budget, raised from 5120 KiB on 28 December 2026 per
-  [wasm-opt-packaging.md](wasm-opt-packaging.md); exact-head CI run recorded in
-  the subsequent ledger refresh). Forms **26 methods**
+  [wasm-opt-packaging.md](wasm-opt-packaging.md)); #539 reviewed head
+  `ca2c4666` ICP foundation run `53048726884` passed the 265-method contract
+  check and its `manifest-build` job built the core module `d628e547…wasm` at
+  **5,279,775 bytes**. Forms **26 methods**
   (906,437 bytes / 885.2 KiB), provider **15 methods** (779,982 bytes / 761.7
   KiB), analytics **28 methods** (1,145,815 bytes / 1119.0 KiB) adding
   `analytics_create_true_cost_statement_summary`,
@@ -73,7 +76,8 @@ is claimed.
   attestation execution were prepared 30 Dec 2026; all remain owner approval
   required and unexecuted. Owner-selected Option B2 attester verification
   (controller-only `verify_attestation_attester` plus fresh sign/submit gates;
-  raw-tx read unchanged) is implemented in source without live action. **All unfilled
+  raw-tx read unchanged) is implemented and merged in #539 without live
+  action. **All unfilled
   owner value fields remain PENDING** in
   [phase-9 readiness inputs](phase-9-readiness-inputs.md) and
   [owner decision forms](phase-9-owner-decision-forms.md): production key/
