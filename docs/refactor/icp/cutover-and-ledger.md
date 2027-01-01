@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#539)
+## 1. Exact-commit evidence ledger (#249–#541)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -254,6 +254,8 @@ substituted for reviewed-head evidence.
 | #537 | Refresh Phase 9 tracking baseline through #536 | `f4100c199001896c4ec5b0b6e891f837a0c12d99` | `db05f74dc7afa95eeb1f44e477226a8507b8b9c5` | `52903991262` | `52903991146` | `52903991204` |
 | #538 | Record #536 and #537 in exact-commit ledger | `2b791a0a01c17e17cb46afea2d1481df9da5b5bc` | `6457ac8aa68c6f537f68415c32338343ba6e535c` | `52906359322` | `52906359357` | `52906359326` |
 | #539 | Verify Celo attester status on signing and submission | `ca2c4666c0b9ba1965bb1d3cab8ae46bca67acf6` | `4b8f0edfb25476972806270ccdebe8ca0caa2f0a` | `53048726907` | `53048726915` | `53048726884` |
+| #540 | Record #538 and #539 in exact-commit ledger | `54b368247e8fff59463b681211ddc63f04accf49` | `d0d305220415b32421998ffc8f5b7fc991b8ce15` | `53082928955` | `53082928975` | `53082928885` |
+| #541 | Refresh Phase 9 tracking baseline through #540 | `e4ee8949698924af827ea6d9bccc325e61fd3da4` | `0486cef9633d48cee1e21894ca02b81dbcd0f04f` | `53085959923` | `53085959947` | `53085960013` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -538,6 +540,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #537 | Phase 9 tracking baseline refresh through #536 (docs-only): updated README/readiness-inputs/owner-input-manifest/acceptance-matrix/Phase-8-plan/independent-review-package baselines to docs/ledger #536 and source tree last changed at #517; linked Celo activation plan and owner-gated scope packets (schema registration, deployment, chain config/signer, resolver attester, attestation execution); updated stale Phase 8 status/budget/ledger wording and docs-only unchanged-hash note; no source/Candid/chain/deployment/owner approval/acceptance change |
 | #538 | Exact-commit ledger refresh for #536/#537 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #536/#537 and extended ledger range through #537; no historical run ID repointed |
 | #539 | Celo attester verification Option B2 (owner-selected 31 Dec 2026): added `AttestationAttesterStatus` and controller-only `verify_attestation_attester()` (verified chain config + cached signer, fresh bounded resolver code/owner/`allowedAttesters` checks, fail closed, no state mutation); fresh `allowed=true` gates on `sign_attestation_intent` (after gas/fee bounds, before nonce/signing and on cached-signer raw-tx replay) and nonterminal `submit_attestation_intent` (before `eth_sendRawTransaction`), terminal submit returns unchanged, cached-only replay without derivation/replacement, refusals expose no raw bytes/write no state, `get_my_attestation_signature` unchanged; Candid/meta/TS bindings and tests/docs updated; reviewed-head ICP foundation run `53048726884` passed contract check at 265 service methods; local manifest-equivalent core artifact 5,280,974 bytes / 5157.2 KiB, 3034.8 KiB headroom under 8192 KiB, SHA-256 `d58ced065ab25a486cba7821cc0b4e7caa4b155f31ebbffeae0c55fca9bf96a9`; source-build passed after rerun; live chain/schema/resolver/deployment/acceptance/retention/parity/cutover/retirement gates unchanged |
+| #540 | Exact-commit ledger refresh for #538/#539 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #538/#539 and extended ledger range through #539; recorded #539 Option B2 scope, reviewed-head contract check at 265 core methods, local manifest-equivalent core artifact 5,280,974 bytes / 5157.2 KiB (3034.8 KiB headroom under 8192 KiB, SHA-256 `d58ced065ab25a486cba7821cc0b4e7caa4b155f31ebbffeae0c55fca9bf96a9`), and source-build rerun pass; no historical run ID repointed |
+| #541 | Phase 9 tracking baseline refresh through #540 (docs-only): updated `README.md`, `phase-9-readiness-inputs.md`, `phase-9-owner-input-manifest.md`, `phase-9-adelphi-acceptance-matrix.md`, `phase-8-domain-closure-plan.md`, `independent-review-package-2026-12-27.md` and `phase-9-eas-celo-attester-verification-scope.md` baselines to `develop` docs/ledger #540 (`d0d30522`), source tree last changed at #539 merge `4b8f0edf`, ledger reviewed heads through #539; recorded #539 reviewed-head CI/Security/ICP run IDs, `manifest-build` core module `d628e547…wasm` at 5,279,775 bytes alongside distinct local manifest-equivalent core 5,280,974 bytes / 5157.2 KiB (3034.8 KiB headroom under 8192 KiB; 265 methods); marked Option B2 scope merged in #539 on reviewed head `ca2c4666`; re-confirmed all 11 review-package SHA-256 hashes; reviewed-head ICP foundation run `53085960013` passed on attempt 3 after two earlier source-build attempts reached the 20-minute job timeout; no source/Candid/chain/deployment/owner approval/acceptance change |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
