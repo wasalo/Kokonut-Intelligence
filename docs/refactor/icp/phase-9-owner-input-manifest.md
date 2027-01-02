@@ -15,12 +15,12 @@ or private source row belongs in this repository.
 ## 1. Current baseline
 
 - Current source includes owner-selected Option B2 attester verification merged
-  through #539 (`4b8f0edf`), with `develop` at docs/ledger #558 (`0fbc05cc`);
+  through #539 (`4b8f0edf`), with `develop` at docs/ledger #560 (`314ee38d`);
   prior source merge was PR #517
   `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
   visibility storage inputs and #517 Public summary enablement/owner-only
   retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
-  through #557).
+  through #559).
 - Historical reviewed-head CI manifest at PR #517 reviewed head `6149f152`
   (ICP foundation run `52468058346`): core **5,270,612 bytes / 5147.1 KiB**
   (**3044.9 KiB headroom** under the owner-approved 8192 KiB budget, **264
