@@ -12,12 +12,12 @@ is claimed.
 ## Current implementation baseline (documentation reference)
 
 - Current source includes the owner-selected Option B2 attester-verification
-  slice merged through #539 (`4b8f0edf`), with `develop` at docs/ledger #562
-  (`8aaa733e`); prior source merge was PR #517
+  slice merged through #539 (`4b8f0edf`), with `develop` at docs/ledger #564
+  (`d08d11f4`); prior source merge was PR #517
   `ffd417c557cfe144d19604b825d6a0a37243fe84` (#515 Partner/Public summary
   visibility storage inputs and #517 Public summary enablement/owner-only
   retraction; see [exact-commit ledger](cutover-and-ledger.md), reviewed heads
-  through #561).
+  through #563).
 - Core contract: **265 core service methods**; historical reviewed-head core
   manifest-equivalent artifact at #517 reviewed head `6149f152` (ICP
   foundation run `52468058346`) is **5,270,612 bytes / 5147.1 KiB** (264
