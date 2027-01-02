@@ -6,7 +6,7 @@ writer is disabled, no domain is marked retired, no legacy code/data is deleted,
 and no production cutover or production acceptance is claimed.** The owner
 records every retirement/cutover decision separately.
 
-## 1. Exact-commit evidence ledger (#249–#561)
+## 1. Exact-commit evidence ledger (#249–#563)
 
 All run IDs below are checked at the reviewed PR head for the exact merge commit
 listed; no run ID is repointed to another commit. Each listed check completed
@@ -276,6 +276,8 @@ substituted for reviewed-head evidence.
 | #559 | Refresh Phase 9 tracking baseline through #558 | `74195bb402c01d70593e241ba523439f1b5a90d3` | `3a8522e57f1133c63dabcbcf8fd37807576d7008` | `53242981442` | `53242981460` | `53242981357` |
 | #560 | Record #558 and #559 in exact-commit ledger | `1ad8477b49b6a5703158a91d8aa565ff500e8f33` | `314ee38dd308ccb166ba1026dcfe9b048abd9052` | `53254865361` | `53254865360` | `53254865418` |
 | #561 | Refresh Phase 9 tracking baseline through #560 | `e2238f658fe66b8972e8b29dfebb2fa55bbf85a9` | `40dd143213b1518d1fcf063eeb5e532989e026a5` | `53258801678` | `53258801834` | `53258801677` |
+| #562 | Record #560 and #561 in exact-commit ledger | `8bfb3975334dccf2848ffcc253b79620779c61e6` | `8aaa733eb9fd626a18b0949856e3caa3297e7834` | `53261024351` | `53261024241` | `53261024272` |
+| #563 | Refresh Phase 9 tracking baseline through #562 | `dfc3b2f2f6980730f8c8d67746d1a4c2d48e8373` | `f4ffeeac018e0c86ce1625434d71d67b19d0dde7` | `53317422543` | `53317422564` | `53317422558` |
 
 The evidence documents themselves contain the exact source/test/budget
 references for each domain; this ledger records the review/merge facts.
@@ -582,6 +584,8 @@ Remaining owner inputs and decisions are consolidated in the
 | #559 | Phase 9 tracking baseline refresh through #558 (docs-only): updated `README.md`, `phase-9-readiness-inputs.md`, `phase-9-owner-input-manifest.md`, `phase-9-adelphi-acceptance-matrix.md`, `phase-8-domain-closure-plan.md`, `independent-review-package-2026-12-27.md` and `phase-9-eas-celo-attester-verification-scope.md` baselines to `develop` docs/ledger #558 (`0fbc05cc`), source tree last changed at #539 merge `4b8f0edf`, ledger reviewed heads through #557; updated docs-only unchanged-hash note and re-confirmed all 11 review-package SHA-256 hashes; no source/Candid/chain/deployment/owner approval/acceptance change |
 | #560 | Exact-commit ledger refresh for #558/#559 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #558/#559 and extended ledger range through #559; reviewed-head ICP run `53254865418` attempt 1 was cancelled/failed after the `source-build` timeout and passed on attempt 2; no historical run ID repointed |
 | #561 | Phase 9 tracking baseline refresh through #560 (docs-only): updated `README.md`, `phase-9-readiness-inputs.md`, `phase-9-owner-input-manifest.md`, `phase-9-adelphi-acceptance-matrix.md`, `phase-8-domain-closure-plan.md`, `independent-review-package-2026-12-27.md` and `phase-9-eas-celo-attester-verification-scope.md` baselines to `develop` docs/ledger #560 (`314ee38d`), source tree last changed at #539 merge `4b8f0edf`, ledger reviewed heads through #559; updated docs-only unchanged-hash note and re-confirmed all 11 review-package SHA-256 hashes; no source/Candid/chain/deployment/owner approval/acceptance change |
+| #562 | Exact-commit ledger refresh for #560/#561 (docs-only): added reviewed-head/merge/CI/Security/ICP run rows and outcomes for #560/#561 and extended ledger range through #561; no historical run ID repointed |
+| #563 | Phase 9 tracking baseline refresh through #562 (docs-only): updated `README.md`, `phase-9-readiness-inputs.md`, `phase-9-owner-input-manifest.md`, `phase-9-adelphi-acceptance-matrix.md`, `phase-8-domain-closure-plan.md`, `independent-review-package-2026-12-27.md` and `phase-9-eas-celo-attester-verification-scope.md` baselines to `develop` docs/ledger #562 (`8aaa733e`), source tree last changed at #539 merge `4b8f0edf`, ledger reviewed heads through #561; updated docs-only unchanged-hash note and re-confirmed all 11 review-package SHA-256 hashes; no source/Candid/chain/deployment/owner approval/acceptance change |
 
 The 30 candidate acceptance checks are mapped in
 [candidate-acceptance-check-mapping.md](retirement/candidate-acceptance-check-mapping.md);
